@@ -1,0 +1,10 @@
+{
+  "place": "none",
+  "focusable": true,
+  "link_handlers": [
+    { "kind": "file", "pattern": "(?i)\.(md|markdown|mdx)$" }
+  ],
+  "palette": [
+    { "title": "Open Markdown file…", "command": "pane.split", "args": { "direction": "right", "mod": "md-editor" }, "words": "markdown md editor preview" }
+  ]
+}

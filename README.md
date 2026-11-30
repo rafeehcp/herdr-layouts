@@ -1,6 +1,6 @@
-# Herdr layouts: GTA 6, GTA 5, RDR2
+# Herdr layouts and mods: GTA 6, GTA 5, RDR2, Markdown editor
 
-Three game-inspired layouts for the [Herdr app](https://herdr.dev). Each one is a whole window with its own HUD, minimap, mission banners and music.
+Three game-inspired layouts for the [Herdr app](https://herdr.dev), each a whole window with its own HUD, minimap, mission banners and music, plus a Markdown editor mod.
 
 | | |
 |---|---|
@@ -18,7 +18,26 @@ Read ~/.config/herdr-app/AGENTS.md, then add this layout: https://github.com/raf
 
 (or `gta5`, `rdr2`). Each folder has `layouts/`, `mods/` and `themes/`: copy all three into `~/.config/herdr-app/`. The music needs [FFmpeg](https://ffmpeg.org)'s `ffplay` on PATH.
 
-## What they do
+## Mod: Markdown editor
+
+| | |
+|---|---|
+| **[Markdown editor](md-editor/RECIPE.md)**: edit `.md` files in a pane with a live preview that follows your cursor, a format toolbar, an outline, Ctrl+S saving and Ctrl+V image paste (into `assets/` next to the file). Works on Windows, macOS and Linux, and on files on your other machines. | ![Markdown editor](md-editor/preview.png) |
+
+Tell your agent:
+
+```
+Read ~/.config/herdr-app/AGENTS.md, then add this mod: https://github.com/rafeehcp/herdr-layouts/tree/main/md-editor
+```
+
+Or copy `md-editor/mods/md-editor/` into `~/.config/herdr-app/mods/`. Then:
+- Open it from the command palette: **Open Markdown file…**.
+- Or Ctrl+click a `.md` path in a terminal. On a personal layout, add `"link_handlers": ["md-editor"]` to the layout's root.
+- To open `.md` files from the Files panel, see the optional section in the [recipe](md-editor/RECIPE.md).
+
+The mod reads and writes the files you open. It runs programs for the clipboard, file copies and opening links: PowerShell on Windows, `osascript` on macOS, `wl-paste`/`xclip` on Linux, and `scp` for remote files. It doesn't reach the network itself.
+
+## What the layouts do
 
 Agents are your crew. When an agent finishes, you get paid and a "mission passed" banner shows; a blocked agent sets off wanted stars or a WANTED poster. The music plays through `ffplay`, started as a hidden herdr-core terminal, and stops when you leave the layout. The radios stream free internet radio (nightride.fm, SomaFM). RDR2's phonograph plays local public-domain records. Nothing else reaches the network, and nothing reads files outside its own folder.
 
