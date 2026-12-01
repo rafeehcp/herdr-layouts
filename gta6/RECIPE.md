@@ -1,6 +1,6 @@
 # GTA 6
 
-A neon Vice-City-at-sunset HUD for Herdr, inspired by GTA VI. Spaces are districts, tabs are missions, agents are your crew. A finished agent pays out with a gold "mission passed" banner. One that gets stuck lights up the wanted stars. A radio in the top bar streams free synthwave. The terminals sit on light pink glass over a palm-tree sunset.
+A neon Vice-City-at-sunset HUD for Herdr, inspired by GTA VI. Spaces are districts, tabs are missions, agents are your crew. A finished agent pays out with a gold "mission passed" banner. One that gets stuck lights up the wanted stars. A radio in the top bar carries the released game's station names, each playing a free stream of the same genre. The terminals sit on light pink glass over a palm-tree sunset.
 
 Fan-made and unofficial. It contains no Rockstar art. The logo, banners, minimap and sounds were made for this layout, and the wallpaper is a public-domain photo.
 
@@ -18,9 +18,9 @@ Fan-made and unofficial. It contains no Rockstar art. The logo, banners, minimap
     - Each pill has a numbered circle (pink when active) and the tab's name. An unnamed tab shows its agent's program, or "Mission N".
     - A status dot pulses: fast when blocked, slow when working.
     - A `+` opens Herdr's new-menu.
-  - **Radio:** a 42px box with a station name in Bebas, five animated EQ bars in the station color, and a status line ("Synthwave · 45%", "TUNING…", "RADIO OFF", "NO SIGNAL"). ⏮ and ⏭ change station; ▶/■ plays or stops.
+  - **Radio:** a 42px box with a station name in Bebas, five animated EQ bars in the station color, and a status line ("80s pop / new wave · 45%", "TUNING…", "RADIO OFF", "NO SIGNAL"). ⏮ and ⏭ change station; ▶/■ plays or stops.
   - **Wanted stars:** five stars, with cash under them (Pricedown 24px, `#7dff9a`, `$000000000`).
-  - **Clock:** Pricedown 26px, with a line under it in Rajdhani, e.g. "SAT NOV 7 · LEONIDA".
+  - **Clock:** Pricedown 26px, with a line under it in Rajdhani, e.g. "TUE DEC 1 · VICE CITY". The place is the active space's region: spaces map in order onto Leonida's six regions (Vice City, Leonida Keys, Grassrivers, Port Gellhorn, Ambrosia, Mount Kalaga).
   - **Buttons:** Search (Herdr's picker), Settings (with a dot when an app update is ready), then minimize, maximize and close where the system draws no window buttons.
 - **Panes**:
   - Pane frames: background `#fff7fbf0`, radius 10, gap 12, padding 16, a 1px `#e0167f40` border, and a 2px `#e0167f` border when focused.
@@ -30,10 +30,10 @@ Fan-made and unofficial. It contains no Rockstar art. The logo, banners, minimap
   - Then the program name in Bebas ("STREET" for a shell), and the folder, branch and title in Rajdhani.
   - A status badge, then split, zoom and close buttons.
 - **Radar** (floating, left edge, bottom):
-  - A 128px round map: an invented coastline city in purple, navy and pink, with a crosshair and a cyan sweep that turns once every 3.6s.
+  - A 184×120px rounded-rectangle map, shaped like the released game's minimap: an invented coastline city in purple, navy and pink, with a crosshair and a cyan sweep that turns once every 3.6s. A tag in the bottom-left corner names the current region.
   - Every agent is a blip; you are the white arrow in the middle.
   - Under it: an HP bar (green) and an ARM bar (cyan), and "N CREW · N DISTRICTS". It sits on its own dark card.
-- **Banner** (floating, top center, hidden between banners): a dark card with `img/passed.png` ("mission passed"), `img/wanted.png` ("heat's on"), or the welcome line "welcome to vice" in Pricedown pink, with a Rajdhani line under it.
+- **Banner** (floating, top center, hidden between banners): a dark card with `img/passed.png` ("mission passed"), `img/wanted.png` ("heat's on"), or the welcome line "welcome to leonida" in Pricedown pink, with a Rajdhani line under it.
 - **Wallpaper:** a public-domain Miami sunset with palms, recolored in neon (`img/wallpaper.jpg`, cover).
 
 ## How it behaves
@@ -56,7 +56,7 @@ Fan-made and unofficial. It contains no Rockstar art. The logo, banners, minimap
   - Click a radar blip to focus that agent's pane.
   - Pane headers: double-click zooms, middle-click closes.
   - Click the logo for a little cash sound.
-- **Radio:** six free nightride.fm streams: Nightride, Chillsynth, Datawave, Spacesynth, Darksynth and Rekt. Scroll over the radio to change the volume in steps of 5; the stream restarts 600ms after you stop scrolling. Station, volume and on/off are kept in shared `gta6.radio`.
+- **Radio:** ten of the game's stations, by name and genre only (none of the game's music): Vice City FM (SomaFM Underground 80s), Flash FM (PopTron), V-Rock (Left Coast 70s), Honey FM (Seven Inch Soul), Worldwide FM (Beat Blender), Leonida Jazz Radio (Sonic Universe), Radio On-U (Heavyweight Reggae), Back Country Radio (Boot Liquor), The Chamber 106.6 (Metal Detector) and The Vault Radio (nightride.fm synthwave). Scroll over the radio to change the volume in steps of 5; the stream restarts 600ms after you stop scrolling. Station, volume and on/off are kept in shared `gta6.radio`.
 
 - **Herdr's default features:** the HUD keeps what Herdr's own sidebar and tab bar do.
   - After the logo: buttons that open a side panel on the left (340px, hidden at first): **Spaces & agents** (Herdr's `spaces` and `agents` lists, stacked: machines, worktrees, pin, peek, sort, sub-agents), **Files** and **Changes** (`hud-files` and `hud-changes`, see Watch out). Click the lit one again to close the panel.
@@ -83,7 +83,7 @@ Fan-made and unofficial. It contains no Rockstar art. The logo, banners, minimap
 - **Programs:**
   - It runs `ffplay` (from FFmpeg) as a herdr-core terminal named `gta6-radio`, started with `hc run --bg --rm` and stopped with `hc kill gta6-radio`.
   - That terminal has no Herdr labels, so no screen shows it.
-  - It reaches the network only for the radio streams (`https://stream.nightride.fm/<id>.mp3`).
+  - It reaches the network only for the radio streams (`https://ice1.somafm.com/<id>-128-mp3` and `https://stream.nightride.fm/nightride.mp3`).
 - **Art:** the fonts are Bebas Neue and Rajdhani (both OFL, included). Pricedown is optional (see Watch out). The PNGs and MP3s were made for this layout; the wallpaper is a recolored public-domain Wikimedia Commons photo ("Gfp-florida-miami-sunset.jpg").
 
 ## Watch out

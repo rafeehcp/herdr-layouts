@@ -74,18 +74,31 @@ export function banner(kind, title, sub, ms = 4200) {
   setShared("gta6.banner", { kind, title, sub, until: Date.now() + ms, n: Date.now() });
 }
 
-// ---- radio: free synthwave streams from nightride.fm, played by ffplay.
+// ---- radio: the stations of the released game (Nov 2026), each tuned to a
+// free stream of the same genre (SomaFM, nightride.fm), played by ffplay.
+// None of the game's own music: only the station names and their genres.
+
+const soma = (id) => `https://ice1.somafm.com/${id}-128-mp3`;
+const night = (id) => `https://stream.nightride.fm/${id}.mp3`;
 
 export const STATIONS = [
-  { id: "nightride", name: "Nightride FM", tag: "Synthwave", color: C.pink },
-  { id: "chillsynth", name: "Chillsynth FM", tag: "Chill / Lo-fi synth", color: C.teal },
-  { id: "datawave", name: "Datawave FM", tag: "Retro computer", color: C.violet },
-  { id: "spacesynth", name: "Spacesynth FM", tag: "Italo / space", color: C.blue },
-  { id: "darksynth", name: "Darksynth FM", tag: "Dark / heavy", color: C.red },
-  { id: "rekt", name: "Rekt FM", tag: "Bass / DnB", color: C.orange },
+  { name: "Vice City FM", tag: "80s pop / new wave", color: C.pink, url: soma("u80s") },
+  { name: "Flash FM", tag: "Pop", color: C.hot, url: soma("poptron") },
+  { name: "V-Rock", tag: "Classic rock", color: C.orange, url: soma("seventies") },
+  { name: "Honey FM", tag: "R&B / soul", color: C.gold, url: soma("7soul") },
+  { name: "Worldwide FM", tag: "Global club", color: C.teal, url: soma("beatblender") },
+  { name: "Leonida Jazz Radio", tag: "Jazz", color: C.blue, url: soma("sonicuniverse") },
+  { name: "Radio On-U", tag: "Reggae / dub", color: C.green, url: soma("reggae") },
+  { name: "Back Country Radio", tag: "Country", color: C.orange, url: soma("bootliquor") },
+  { name: "The Chamber 106.6", tag: "Metal", color: C.red, url: soma("metal") },
+  { name: "The Vault Radio", tag: "Synthwave · secret", color: C.violet, url: night("nightride") },
 ];
 
-export const streamUrl = (s) => `https://stream.nightride.fm/${s.id}.mp3`;
+export const streamUrl = (s) => s.url;
+
+// ---- Leonida's six regions; each district (space) sits in one, in order.
+export const REGIONS = ["Vice City", "Leonida Keys", "Grassrivers", "Port Gellhorn", "Ambrosia", "Mount Kalaga"];
+export const regionOf = (i) => REGIONS[Math.max(0, i) % REGIONS.length];
 
 export function radio() {
   const r = shared("gta6.radio") ?? {};

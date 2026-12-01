@@ -8,7 +8,7 @@ import { gestures, closeTab, panelButtons, searchIcon, withUpdateDot } from "./e
 import { h_flex, v_flex } from "gpui-base";
 import { spaces, agents, run, shared, setShared, openOverlay, window as appWindow } from "herdr";
 import {
-  A, C, PRICEDOWN, BEBAS, UI, STATUS, STATIONS, icon, hudButton, stop, sfx, money, cash, addCash, banner,
+  A, C, PRICEDOWN, BEBAS, UI, STATUS, STATIONS, regionOf, icon, hudButton, stop, sfx, money, cash, addCash, banner,
   radio, radioPlay, radioStop,
 } from "./kit.js";
 
@@ -28,7 +28,7 @@ export default class Hud {
     });
     // Arriving in Vice: the welcome and, unless turned off, the radio.
     sfx("radio");
-    banner("welcome", "welcome to vice", "Agents are crew. Tabs are missions. Finish them to get paid.", 3800);
+    banner("welcome", "welcome to leonida", "Agents are crew. Tabs are missions. Finish them to get paid.", 3800);
     if (radio().on) cx.spawn(async () => radioPlay());
   }
 
@@ -68,7 +68,7 @@ export default class Hud {
       .cursor_pointer()
       .on_click(() => {
         sfx("cash");
-        banner("welcome", "welcome to vice", "Ctrl+Shift+L to leave town.", 2600);
+        banner("welcome", "welcome to leonida", "Ctrl+Shift+L to leave town.", 2600);
       })
       .child(image(`${A}/img/logo.png`).h(40).w(110));
   }
@@ -306,7 +306,7 @@ export default class Hud {
           .font_weight(700)
           .text_size(10.5)
           .text_color(C.hot)
-          .child(`${"SUN MON TUE WED THU FRI SAT".split(" ")[d.getDay()]} ${"JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split(" ")[d.getMonth()]} ${d.getDate()}` + " · LEONIDA"),
+          .child(`${"SUN MON TUE WED THU FRI SAT".split(" ")[d.getDay()]} ${"JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split(" ")[d.getMonth()]} ${d.getDate()} · ${regionOf(spaces().findIndex((x) => x.active)).toUpperCase()}`),
       );
   }
 

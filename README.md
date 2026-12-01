@@ -4,7 +4,7 @@ Three game-inspired layouts for the [Herdr app](https://herdr.dev), each a whole
 
 | | |
 |---|---|
-| **[GTA 6](gta6/RECIPE.md)**: a neon Vice sunset. Districts, missions, wanted stars, a synthwave radio. | ![GTA 6](gta6/preview.png) |
+| **[GTA 6](gta6/RECIPE.md)**: a neon Vice sunset. Districts, missions, wanted stars, the released game's radio stations and a rounded minimap. | ![GTA 6](gta6/preview.png) |
 | **[GTA 5](gta5/RECIPE.md)**: Los Santos smog sunset, a GTA V-style minimap with health, armor and special bars, and SomaFM radio. | ![GTA 5](gta5/preview.png) |
 | **[RDR2](rdr2/RECIPE.md)**: 1899 frontier. A newspaper masthead, honor, WANTED posters, and a phonograph of public-domain records. | ![RDR2](rdr2/preview.png) |
 
