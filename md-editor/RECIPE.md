@@ -13,7 +13,7 @@ A Markdown editor pane for Herdr. The source is on the left and a live preview i
   - H1, H2, H3.
   - Bold, italic, strikethrough, inline code, code block, link, image.
   - Bullet list, numbered list, task list, quote, table, horizontal rule.
-  - On the right: Open in default app (local files only) and **Save**, which turns `solid` while there are unsaved changes.
+  - On the right: Open in default app (local files only), an **Auto** toggle for autosave, and **Save**, which turns `solid` while there are unsaved changes.
   - Below 640px wide, the code block, quote, table and rule buttons hide.
 - **Editor:** Herdr's `Editor` with `language: "md"`, line numbers, soft wrap, font size 13, and syntax colors taken from the theme.
 - **Preview:** each top-level block is its own `TextView.markdown`, with 22px side padding.
@@ -49,6 +49,8 @@ A Markdown editor pane for Herdr. The source is on the left and a live preview i
   - **Dropping files** onto the editor does the same.
   - **The image button** pastes from the clipboard, or opens a file picker when the clipboard is empty.
 - **Saving:** Save refuses if the file changed on disk since it was opened, and shows the conflict bar instead.
+  - **Autosave** (on by default, kept per machine in localStorage): saves 1 s after typing stops (2 s for remote files), never over a conflict. When the pane closes it also tries to save a local file.
+  - **Keyboard focus:** the editor takes the keyboard whenever its pane becomes the focused one, by `pane.go`, `pane.focus`, a space or tab switch, or a link, so you can type without clicking. Herdr itself only hands the keyboard over on `pane.go`.
   - Outside changes reload quietly when nothing is unsaved.
   - Unsaved text in a closed pane is kept in `cache/md-editor/` and offered back.
 - **Links in the preview:**

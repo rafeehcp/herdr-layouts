@@ -22,7 +22,7 @@ Read ~/.config/herdr-app/AGENTS.md, then add this layout: https://github.com/raf
 
 | | |
 |---|---|
-| **[Markdown editor](md-editor/RECIPE.md)**: edit `.md` files in a pane with a live preview that follows your cursor, a format toolbar, an outline, Ctrl+S saving and Ctrl+V image paste (into `assets/` next to the file). Works on Windows, macOS and Linux, and on files on your other machines. | ![Markdown editor](md-editor/preview.png) |
+| **[Markdown editor](md-editor/RECIPE.md)**: edit `.md` files in a pane with a live preview that follows your cursor, a format toolbar, an outline, autosave or Ctrl+S, and Ctrl+V image paste (into `assets/` next to the file). Works on Windows, macOS and Linux, and on files on your other machines. | ![Markdown editor](md-editor/preview.png) |
 
 Tell your agent:
 

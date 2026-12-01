@@ -4,6 +4,8 @@
 // "Open Markdown file…" (no props: it asks for a file and remembers it for that pane).
 // - Edit | Split | Preview views (Ctrl+Shift+V cycles), outline of headings, format toolbar
 // - Ctrl+S saves (refuses when the file changed on disk), ● while unsaved; Ctrl+B / Ctrl+I / Ctrl+K format
+// - autosave (toolbar "Auto", on by default, kept in localStorage): saves 1 s after typing stops (2 s remote),
+//   never over a conflict; on close it also tries to save a local file
 // - the preview is one TextView per top-level block, so it can follow the editor's cursor
 // - outside changes reload by themselves when nothing is unsaved; otherwise a bar asks
 // - unsaved text left when the pane closes goes to cache/md-editor and is offered back next time
@@ -38,7 +40,7 @@ async function cacheImage(source, on) {
 
 const OPEN = "md-editor.open";        // { "<on>|<file>": { pane } } for reusing an open editor
 const VIEWS = ["edit", "split", "preview"];
-const VIEW_KEY = "md-editor.view", OUTLINE_KEY = "md-editor.outline";
+const VIEW_KEY = "md-editor.view", OUTLINE_KEY = "md-editor.outline", AUTOSAVE_KEY = "md-editor.autosave";
 const store = {
   get(k, d) { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch {} },
@@ -104,6 +106,8 @@ export default class MdEditor extends View {
     this.on = p.on ?? null;
     this.view = store.get(VIEW_KEY, "split");
     this.outline = store.get(OUTLINE_KEY, "0") === "1";
+    this.autosave = store.get(AUTOSAVE_KEY, "1") === "1";
+    this.saveGen = 0;
     this.scroll = ScrollHandle.new();
     this.parsed = { blocks: [], headings: [] };
     this.gen = 0;
@@ -113,6 +117,13 @@ export default class MdEditor extends View {
     cx.spawn(async cx => { for (;;) { const c = await nextCommand(); if (c === "focus") this.code?.focus(); else if (c === "paste-image") this.pasteFromClipboard(cx, true); cx.notify(); } });
     // The preview follows the editor's cursor (there's no cursor event: look 4 times a second, only redraw on a block change).
     cx.timer.every(250, cx => this.follow(cx));
+    // Only pane.go sends "focus": pane.focus (Alt+arrow mods, space/tab switches, links)
+    // selects the pane but leaves the keyboard nowhere. Take it when this pane becomes focused.
+    cx.timer.every(120, cx => {
+      const on = Boolean(this.pane) && focused()?.pane === this.pane;
+      if (on && !this.hadFocus && this.view !== "preview") { this.code?.focus(); cx.notify(); }
+      this.hadFocus = on;
+    });
     // Remote files can't be watched, and local watches can miss: poll as a fallback for both.
     cx.timer.every(this.on ? 5000 : 3000, cx => { if (window()?.visible !== false) this.checkDisk(cx); });
   }
@@ -135,7 +146,7 @@ export default class MdEditor extends View {
     this.watch?.cancel(); this.watch = null;
     if (this.file) this.unregister();
     this.file = file; this.name = ops.leaf(file);
-    this.original = null; this.dirty = false; this.error = null; this.notice = null; this.conflict = null; this.restore = null; this.confirmLeave = null;
+    this.original = null; this.dirty = false; this.error = null; this.notice = null; this.conflict = null; this.restore = null; this.confirmLeave = null; this.savedAt = null; this.saveGen++;
     this.parsed = { blocks: [], headings: [] }; this.shownBlock = -1;
     this.images = new Map();
     this.register(); this.setTitle();
@@ -176,18 +187,37 @@ export default class MdEditor extends View {
     // Re-render the preview once typing pauses.
     const mine = ++this.gen;
     cx.timer.after(150, cx => { if (mine === this.gen && this.code) { this.reparse(this.code.value()); cx.notify(); } });
+    this.scheduleSave(cx);
     cx.notify();
+  }
+
+  // Autosave: once typing pauses, save quietly. Not while a bar is asking something.
+  scheduleSave(cx) {
+    if (!this.autosave || !this.dirty) return;
+    const mine = ++this.saveGen;
+    cx.timer.after(this.on ? 2000 : 1000, cx => {
+      if (mine !== this.saveGen || !this.autosave || !this.dirty || this.saving) return;
+      if (this.conflict != null || this.restore != null || this.confirmLeave) return;
+      this.save(cx, true);
+    });
+  }
+
+  toggleAutosave(cx) {
+    this.autosave = !this.autosave;
+    store.set(AUTOSAVE_KEY, this.autosave ? "1" : "0");
+    this.say(this.autosave ? "Autosave on" : "Autosave off: Ctrl+S saves", cx);
+    if (this.autosave) this.scheduleSave(cx);
   }
 
   reparse(text) { this.parsed = parse(text); this.shownBlock = -1; }
 
   cachePath() { return `${appHome().replace(/\\/g, "/")}/cache/md-editor/${hash(keyOf(this.file, this.on))}.md`; }
 
-  async save(cx) {
+  async save(cx, auto = false) {
     if (!this.code || this.saving) return;
-    if (!this.dirty) { this.say("No changes", cx); return; }
+    if (!this.dirty) { if (!auto) this.say("No changes", cx); return; }
     const text = this.code.value();
-    this.saving = true; this.say("Saving…", cx, 0);
+    this.saving = true; if (!auto) this.say("Saving…", cx, 0);
     try {
       const out = this.crlf ? text.replace(/\n/g, "\r\n") : text;
       const was = this.crlf ? this.original.replace(/\n/g, "\r\n") : this.original;
@@ -195,12 +225,17 @@ export default class MdEditor extends View {
       this.original = text; this.dirty = this.code.value() !== text; this.conflict = null;
       fs.unlink(this.cachePath()).catch(() => {});
       this.setTitle();
-      this.say("Saved", cx);
+      if (auto) this.savedAt = new Date(); else this.say("Saved", cx);
     } catch (e) {
       const msg = String(e?.message ?? e);
       if (/changed on disk/.test(msg)) { this.conflict = await readTextFile(this.file, { on: this.on }).catch(() => null) ?? ""; this.say("The file changed on disk", cx); }
       else this.say(`Not saved: ${msg}`, cx, 8000);
-    } finally { this.saving = false; cx.notify(); }
+    } finally {
+      this.saving = false;
+      // Typed more while saving: save that too.
+      if (this.dirty && this.conflict == null) this.scheduleSave(cx);
+      cx.notify();
+    }
   }
 
   startWatch(cx) {
@@ -269,6 +304,7 @@ export default class MdEditor extends View {
 
   setTitle() {
     if (!this.pane) return;
+    if (!this.name) { if (this.title !== "Markdown") { this.title = "Markdown"; run("pane.rename", { pane: this.pane, name: "Markdown" }); } return; }
     const name = (this.dirty ? "● " : "") + this.name;
     if (name !== this.title) { this.title = name; run("pane.rename", { pane: this.pane, name }); }
   }
@@ -276,8 +312,18 @@ export default class MdEditor extends View {
   async close() {
     if (this.code && this.dirty) {
       const dir = `${appHome().replace(/\\/g, "/")}/cache/md-editor`;
+      const text = this.code.value();
       await fs.mkdir(dir, { recursive: true }).catch(() => {});
-      await fs.writeFile(this.cachePath(), this.code.value()).catch(() => {});
+      await fs.writeFile(this.cachePath(), text).catch(() => {});
+      // Autosave: also try to write the file itself (local only: close has 250 ms). The cache copy stays if it fails.
+      if (this.autosave && !this.on && !this.saving && this.conflict == null && this.original !== null) {
+        try {
+          const out = this.crlf ? text.replace(/\n/g, "\r\n") : text;
+          const was = this.crlf ? this.original.replace(/\n/g, "\r\n") : this.original;
+          await ops.saveText(this.file, out, was, null);
+          await fs.unlink(this.cachePath()).catch(() => {});
+        } catch {}
+      }
     }
     this.watch?.cancel();
     this.unregister();
@@ -553,7 +599,7 @@ export default class MdEditor extends View {
         ["Discard", false, cx => { this.restore = null; fs.unlink(this.cachePath()).catch(() => {}); cx.notify(); }]])))
       .when(this.conflict !== null && this.conflict !== undefined, el => el.child(this.bar(t, "This file changed on disk, and you have unsaved changes.", [
         ["Reload from disk", true, cx => this.reloadFromDisk(cx)],
-        ["Keep mine", false, cx => { this.original = this.conflict; this.conflict = null; this.dirty = this.code.value() !== this.original; this.setTitle(); cx.notify(); }]])))
+        ["Keep mine", false, cx => { this.original = this.conflict; this.conflict = null; this.dirty = this.code.value() !== this.original; this.setTitle(); this.scheduleSave(cx); cx.notify(); }]])))
       .when(Boolean(this.confirmLeave), el => el.child(this.bar(t, `Unsaved changes in ${this.name}. Open ${ops.leaf(this.confirmLeave ?? "")} anyway?`, [
         ["Save and open", true, cx => { const p = this.confirmLeave; this.confirmLeave = null; cx.spawn(async cx => { await this.save(cx); if (!this.dirty) this.load(p, cx); }); }],
         ["Discard and open", false, cx => { const p = this.confirmLeave; this.confirmLeave = null; this.dirty = false; this.load(p, cx); }],
@@ -586,7 +632,8 @@ export default class MdEditor extends View {
     const sep = () => div().w(1).h(16).mx(3).bg(t.border).flex_none();
     const f = (id, label, tip) => this.tool(t, id, label, tip, cx => this.format(id, cx));
     const narrow = (this.width ?? 900) < 640, editing = this.view !== "preview";
-    return h_flex().id("md-toolbar").h(34).flex_none().px(6).gap(1).items_center().bg(t.chrome).border_b(1).border_color(t.border).overflow_hidden()
+    // Format buttons clip first, so Auto and Save on the right always show.
+    const left = h_flex().flex_1().min_w(0).gap(1).items_center().overflow_hidden()
       .child(this.tool(t, "outline", "@outline", "Outline (Ctrl+Shift+O)", cx => { this.outline = !this.outline; store.set(OUTLINE_KEY, this.outline ? "1" : "0"); cx.notify(); }, this.outline))
       .child(sep())
       .child(h_flex().flex_none().p(2).gap(1).rounded(6).bg(t.surface)
@@ -601,9 +648,17 @@ export default class MdEditor extends View {
         .child(this.tool(t, "image", "@image", this.on ? "Paste image from clipboard (Ctrl+V)" : "Paste image from clipboard (Ctrl+V), or pick files", cx => this.pasteFromClipboard(cx, true)))
         .child(sep())
         .child(f("ul", "@ul", "Bullet list")).child(f("ol", "@ol", "Numbered list")).child(f("task", "@task", "Task list"))
-        .when(!narrow, el => el.child(f("quote", "@quote", "Quote")).child(f("table", "@table", "Table")).child(f("hr", "@hr", "Horizontal rule"))))
-      .child(div().flex_1().min_w(4))
+        .when(!narrow, el => el.child(f("quote", "@quote", "Quote")).child(f("table", "@table", "Table")).child(f("hr", "@hr", "Horizontal rule"))));
+    return h_flex().id("md-toolbar").h(34).flex_none().px(6).gap(1).items_center().bg(t.chrome).border_b(1).border_color(t.border).overflow_hidden()
+      .child(left)
       .when(!this.on, el => el.child(this.tool(t, "external", "@external", "Open in the default app", () => ops.openDefault(this.file))))
+      .child(h_flex().id("tb-autosave").h(24).px(7).ml(4).gap(5).items_center().rounded(6).flex_none().cursor_pointer().text_size(12)
+        .text_color(this.autosave ? t.foreground : t.muted).when(this.autosave, el => el.bg(t.selected))
+        .hover(s => s.bg(t.hover).text_color(t.foreground))
+        .tooltip(this.autosave ? "Autosave is on: saves 1 s after you stop typing. Click to turn off" : "Autosave is off. Click to save as you type")
+        .on_click((_e, cx) => this.toggleAutosave(cx))
+        .child(div().w(7).h(7).rounded(4).bg(this.autosave ? (this.dirty || this.saving ? t.working : t.done) : t.dim))
+        .child("Auto"))
       .child(h_flex().id("tb-save").h(24).px(10).ml(4).items_center().rounded(6).flex_none().cursor_pointer().text_size(12)
         .border_1().border_color(this.dirty ? t.solid : t.input).bg(this.dirty ? t.solid : t.raised).text_color(this.dirty ? t.solid_foreground : t.muted)
         .hover(s => s.opacity(0.88)).tooltip("Save (Ctrl+S)").on_click((_e, cx) => this.save(cx)).child(this.saving ? "Saving…" : "Save"));
@@ -679,6 +734,8 @@ export default class MdEditor extends View {
     return h_flex().h(22).flex_none().px(10).gap(10).items_center().bg(t.chrome).border_t(1).border_color(t.border).text_size(11).text_color(t.dim)
       .child(div().flex_1().min_w(0).truncate().text_color(this.notice ? t.foreground : t.dim).child(this.notice ?? ((this.on ? `${this.on}:` : "") + this.file)))
       .child(div().flex_none().child(info))
+      .when(this.autosave && Boolean(this.savedAt), el => el.child(div().flex_none()
+        .child(this.dirty ? "Unsaved" : `Saved ${String(this.savedAt.getHours()).padStart(2, "0")}:${String(this.savedAt.getMinutes()).padStart(2, "0")}`)))
       .child(div().flex_none().child(this.crlf ? "CRLF" : "LF"));
   }
 }
